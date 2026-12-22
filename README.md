@@ -126,4 +126,4 @@ GIWAT_DB=cache python -m unittest discover -s tests -v
 
 The first command uses synthetic structures. The second also tests the public example using the downloaded cache. The example was tested with Python 3.11.4, Biopython 1.89, NumPy 2.4.6 and SciPy 1.17.1.
 
-GiWat is an independent implementation for G proteins inspired by the transfer of homologous waters described in [HomolWat, Nucleic Acids Research (2020)](https://doi.org/10.1093/nar/gkaa440). It does not call the HomolWat server. When reporting results, cite the experimental structures used and give the chain catalog, file digests, thresholds and any subsequent water refinement.
+GiWat is an independent implementation for G proteins inspired by the transfer of homologous waters described in [HomolWat, Nucleic Acids Research (2020)](https://doi.org/10.1093/nar/gkaa440).
