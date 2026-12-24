@@ -104,7 +104,16 @@ class Model:
 
 def cif_records(data):
     """Use author identifiers and retain insertion codes."""
-    fields = "auth_asym_id auth_seq_id auth_comp_id auth_atom_id type_symbol Cartn_x Cartn_y Cartn_z".split()
+    fields = [
+        "auth_asym_id",
+        "auth_seq_id",
+        "auth_comp_id",
+        "auth_atom_id",
+        "type_symbol",
+        "Cartn_x",
+        "Cartn_y",
+        "Cartn_z",
+    ]
     opt = {
         "pdbx_PDB_ins_code": "",
         "label_alt_id": "",
@@ -305,14 +314,14 @@ def correspond(ref, target, chains, targets, min_identity):
             )
         mapping.update(pairs)
         changed.update(i for i, j in pairs if r[i] != t[j])
-        stats[role] = dict(
-            reference=chains[role],
-            target=targets[role],
-            identity=identity,
-            coverage=coverage,
-            pairs=len(pairs),
-            mismatches=len(pairs) - same,
-        )
+        stats[role] = {
+            "reference": chains[role],
+            "target": targets[role],
+            "identity": identity,
+            "coverage": coverage,
+            "pairs": len(pairs),
+            "mismatches": len(pairs) - same,
+        }
     return mapping, changed, stats
 
 
@@ -574,7 +583,14 @@ def _orient_one(model, p, near, parents, acceptors, vectors):
             if score(bonds) > score(best):
                 best, pose = bonds, k
     contacts = [
-        dict(atom=atoms[j].label, role=role, hydrogen=h, distance_A=d, ha_A=ha, angle_deg=a)
+        {
+            "atom": atoms[j].label,
+            "role": role,
+            "hydrogen": h,
+            "distance_A": d,
+            "ha_A": ha,
+            "angle_deg": a,
+        }
         for j, role, h, d, ha, a in best
     ]
     return {"clash": "", "contacts": contacts, "hydrogens": poses[pose].tolist()}
@@ -708,28 +724,28 @@ def pocket_seeds(target, ref, alpha_chain, mapping, gdp_chain, loop):
         h = heavy[distances[heavy].argmin()]
         s = solute[distances[solute].argmin()]
         rows.append(
-            dict(
-                reference=ref.code,
-                water=atom.chain + atom.resi,
-                water_chain=atom.chain,
-                water_resi=atom.resi,
-                occupancy=atom.occ,
-                B_A2=atom.bfactor,
-                source_GDP_contacts_A=" / ".join(
+            {
+                "reference": ref.code,
+                "water": atom.chain + atom.resi,
+                "water_chain": atom.chain,
+                "water_resi": atom.resi,
+                "occupancy": atom.occ,
+                "B_A2": atom.bfactor,
+                "source_GDP_contacts_A": " / ".join(
                     f"{name} {d:.3f}" for d, name in contacts if d <= 3.5
                 ),
-                loop_RMSD_A=float(rmsd),
-                local_RMSD_A=float(local_rmsd),
-                local_fit_atoms=len(local),
-                shift_A=float(norm(seed - second(q))),
-                x_A=float(seed[0]),
-                y_A=float(seed[1]),
-                z_A=float(seed[2]),
-                nearest_heavy=target.atoms[h].label,
-                nearest_heavy_A=float(distances[h]),
-                nearest_solute=target.atoms[s].label,
-                nearest_solute_A=float(distances[s]),
-            )
+                "loop_RMSD_A": float(rmsd),
+                "local_RMSD_A": float(local_rmsd),
+                "local_fit_atoms": len(local),
+                "shift_A": float(norm(seed - second(q))),
+                "x_A": float(seed[0]),
+                "y_A": float(seed[1]),
+                "z_A": float(seed[2]),
+                "nearest_heavy": target.atoms[h].label,
+                "nearest_heavy_A": float(distances[h]),
+                "nearest_solute": target.atoms[s].label,
+                "nearest_solute_A": float(distances[s]),
+            }
         )
     return rows
 
@@ -825,14 +841,14 @@ def target_candidates(target, targets, groups):
             failures["clash"] += 1
             continue
         rows.append(
-            dict(
-                point=p,
-                group=group,
-                shared=shared,
-                polar=" ".join(sorted(labels[k] for k in shared)),
-                cv=variance,
-                span=float(cdist(points, points).max()),
-            )
+            {
+                "point": p,
+                "group": group,
+                "shared": shared,
+                "polar": " ".join(sorted(labels[k] for k in shared)),
+                "cv": variance,
+                "span": float(cdist(points, points).max()),
+            }
         )
     return rows, dict(failures)
 
@@ -893,17 +909,17 @@ def independent_checks(target, rows, ref, entry, mapping, changed, options):
         k = int(distances.argmin())
         d = float(distances[k])
         a = ref.atoms[water[k]]
-        yield dict(
-            site=row["site"],
-            pdb=entry.code,
-            chains=" ".join(sorted({inverse[q][0] for q in shared})),
-            water=water_id(a),
-            distance_A=d,
-            local_rmsd_A=rmsd,
-            B_A2=a.bfactor,
-            occupancy=a.occ,
-            matched=(d <= options.radius and rmsd <= options.rmsd),
-        )
+        yield {
+            "site": row["site"],
+            "pdb": entry.code,
+            "chains": " ".join(sorted({inverse[q][0] for q in shared})),
+            "water": water_id(a),
+            "distance_A": d,
+            "local_rmsd_A": rmsd,
+            "B_A2": a.bfactor,
+            "occupancy": a.occ,
+            "matched": (d <= options.radius and rmsd <= options.rmsd),
+        }
 
 
 def crop_number(x):
@@ -976,7 +992,25 @@ def write_sites(out, sites, options):
     (out / "hydrated.pdb").write_text("\n".join(lines) + "\n")
 
 
-SITE_FIELDS = "site reason x_A y_A z_A support sources spread_A max_rmsd_A cv shared_residues bulk_12_05_A bulk_14_05_A bulk_14_04_A H_bonds clash check_PDBs".split()
+SITE_FIELDS = [
+    "site",
+    "reason",
+    "x_A",
+    "y_A",
+    "z_A",
+    "support",
+    "sources",
+    "spread_A",
+    "max_rmsd_A",
+    "cv",
+    "shared_residues",
+    "bulk_12_05_A",
+    "bulk_14_05_A",
+    "bulk_14_04_A",
+    "H_bonds",
+    "clash",
+    "check_PDBs",
+]
 
 
 def parse_chains(tokens):
@@ -1014,19 +1048,19 @@ def run(options, entries, out):
             )
     if options.gdp_chain and "alpha" not in targets:
         raise ValueError("GDP seeds require an alpha chain")
-    meta = dict(
-        version=VERSION,
-        python=platform.python_version(),
-        numpy=np.__version__,
-        scipy=scipy.__version__,
-        biopython=Bio.__version__,
-        options=vars(options),
-        target_sha256=target.digest,
-        target_id=target.code,
-        reference_runs=[],
-        skipped=[],
-        catalog=[vars(e) for e in entries],
-    )
+    meta = {
+        "version": VERSION,
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "scipy": scipy.__version__,
+        "biopython": Bio.__version__,
+        "options": vars(options),
+        "target_sha256": target.digest,
+        "target_id": target.code,
+        "reference_runs": [],
+        "skipped": [],
+        "catalog": [vars(e) for e in entries],
+    }
     refs = {}
     transfers = []
     checks = []
@@ -1055,7 +1089,7 @@ def run(options, entries, out):
         if target.digest == ref.digest:
             raise ValueError("Reference is identical to target")
         mapping, changed, stats = correspond(ref, target, entry.chains, targets, options.identity)
-        detail = dict(pdb=code, role=entry.role, sha256=ref.digest, alignments=stats)
+        detail = {"pdb": code, "role": entry.role, "sha256": ref.digest, "alignments": stats}
         meta["reference_runs"].append(detail)
         if entry.role == "check":
             checks.append((ref, entry, mapping, changed))
@@ -1085,7 +1119,18 @@ def run(options, entries, out):
         r["confirmed"] = {c["pdb"] for c in verification if c["site"] == r["site"] and c["matched"]}
     table(
         out / "transfers.csv",
-        "pdb water x_A y_A z_A local_rmsd_A fit_atoms B_A2 occupancy mapped_contacts".split(),
+        [
+            "pdb",
+            "water",
+            "x_A",
+            "y_A",
+            "z_A",
+            "local_rmsd_A",
+            "fit_atoms",
+            "B_A2",
+            "occupancy",
+            "mapped_contacts",
+        ],
         (
             dict(
                 pdb=u.code,
@@ -1104,7 +1149,17 @@ def run(options, entries, out):
     table(out / "sites.csv", SITE_FIELDS, map(results, accepted))
     table(
         out / "checks.csv",
-        "site pdb chains water distance_A local_rmsd_A B_A2 occupancy matched".split(),
+        [
+            "site",
+            "pdb",
+            "chains",
+            "water",
+            "distance_A",
+            "local_rmsd_A",
+            "B_A2",
+            "occupancy",
+            "matched",
+        ],
         verification,
     )
     write_sites(out, accepted, options)
@@ -1118,13 +1173,13 @@ def run(options, entries, out):
             json.dumps(poses, indent=2, allow_nan=False, default=to_json) + "\n"
         )
     meta.update(
-        counts=dict(
-            transfers=len(transfers),
-            candidates=len(rows),
-            accepted=len(accepted),
-            gdp_seeds=len(seeds),
-            by_reason=dict(Counter(r["reason"] for r in rows)),
-        )
+        counts={
+            "transfers": len(transfers),
+            "candidates": len(rows),
+            "accepted": len(accepted),
+            "gdp_seeds": len(seeds),
+            "by_reason": dict(Counter(r["reason"] for r in rows)),
+        }
     )
     (out / "run.json").write_text(
         json.dumps(meta, indent=2, allow_nan=False, default=to_json) + "\n"

@@ -35,7 +35,26 @@ class AlignmentTests(unittest.TestCase):
             gw.fit(xyz * 0, mapped)
 
     def test_alignment_across_gap_and_offset(self):
-        seq = "MET GLY ALA HIS PHE LYS THR SER ASP CYS TRP VAL PRO ASN TYR ILE ARG GLU".split()
+        seq = [
+            "MET",
+            "GLY",
+            "ALA",
+            "HIS",
+            "PHE",
+            "LYS",
+            "THR",
+            "SER",
+            "ASP",
+            "CYS",
+            "TRP",
+            "VAL",
+            "PRO",
+            "ASN",
+            "TYR",
+            "ILE",
+            "ARG",
+            "GLU",
+        ]
         r = protein("X", 80, seq)
         t = protein("B", 5, seq[:3] + ["HSE"] + seq[4:9] + seq[10:])
         mapped, changed, _ = gw.correspond(r, t, {"beta": "X"}, {"beta": "B"}, 0.75)
