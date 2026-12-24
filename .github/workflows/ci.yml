@@ -1,0 +1,55 @@
+name: Test GiWat
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt ruff==0.17.8 mypy==2.5.0
+          python -m pip check
+
+      - name: Check style and types
+        run: |
+          ruff check .
+          ruff format --check --line-length 100 .
+          mypy --explicit-package-bases --ignore-missing-imports giwat.py examples tests
+
+      - name: Cache reference structures
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cache
+          key: giwat-pdb-${{ hashFiles('references.csv', 'examples/references.sha256') }}
+
+      - name: Fetch and verify reference structures
+        run: |
+          python giwat.py catalog | diff -u references.csv -
+          python giwat.py fetch
+          (cd cache && sha256sum -c ../examples/references.sha256)
+
+      - name: Run unit and public-data tests
+        env:
+          GIWAT_DB: cache
+        run: python -m unittest discover -s tests -v
+
+      - name: Run the 1OMW example
+        run: |
+          python giwat.py predict --target cache/1OMW.cif --chains beta=B \
+            --strip-waters --out example-out
+          python examples/compare.py cache/1OMW.cif --sites example-out/sites.pdb
